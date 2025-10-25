@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>MAKERERE UNIVERSITY ADMISSIONS LIST</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial; padding: 18px; }
+    input, button, select { margin:6px; padding:6px; }
+    table { border-collapse: collapse; width:100%; margin-top:12px; }
+    th, td { border:1px solid lch(8.47% 2.32 303.47); padding:6px; text-align:left; font-size:13px; }
+    th { background:hsl(0, 33%, 38%); }
+    
+  </style>
+</head>
+<body>
+  <h1>MAKERER UNIVERSITY ADMISSIONS LIST</h1>
+  <p>list, find top scorer, filter by district, search by index, add / update student, save/load localStorage.</p>
+
+  <div>
+    <button id="btnList">Show admissions</button>
+    <button id="btnTop">Show top scorer</button>
+    <input id="districtInput" placeholder="District e.g. KAMPALA" />
+    <button id="btnFilter">Filter by district</button>
+    <input id="indexInput" placeholder="Index e.g. U1223/687" />
+    <button id="btnSearch">Search by index</button>
+    <button id="btnSave">Save to localStorage</button>
+    <button id="btnLoad">Load from localStorage</button>
+  </div>
+
+  <div style="margin-top:10px;">
+    <h3>Add / Update Student</h3>
+    <input id="add_index" placeholder="Index" />
+    <input id="add_name" placeholder="Name" style="width:260px;" />
+    <input id="add_district" placeholder="District" />
+    <input id="add_course" placeholder="Course name" style="width:200px;" />
+    <input id="add_total" placeholder="Total weight" />
+    <button id="btnAdd">Add student</button>
+    <button id="btnUpdate">Update student's weight</button>
+  </div>
+
+  <div id="output"></div>
+
+<script>
+/*
+  Admissions Manager
+  - admissions array built from the uploaded admission list (sample rows).
+  - Functions for add, search, filter, update, top scorer, save/load localStorage.
+  Source: user-uploaded PDFs (lab instructions + Makerere admissions list).
+*/
+
+// Sample admissions array (entries extracted from the uploaded PDF).
+// If you want the full list, paste all lines here or load via an API / file upload.
+const admissions = [
+  { index: "U1223/687", name: "KAHUMUZA MUNIHIZI HILLARY", gender: "M", uace_yr: 2023, dcode: 13, district: "KABAROLE", course_code: "ACC", course_name: "BSC. Accounting (EVE)", tot_wt: 43.7 },
+  { index: "U0859/919", name: "ATUHAIRE MAURICE", gender: "M", uace_yr: 2023, dcode: 16, district: "KAMPALA", course_code: "ACC", course_name: "BSC. Accounting (EVE)", tot_wt: 41.3 },
+  { index: "U3941/595", name: "SSEMATIMBA REAGAN", gender: "M", uace_yr: 2023, dcode: 16, district: "KAMPALA", course_code: "ACC", course_name: "BSC. Accounting (EVE)", tot_wt: 40.0 },
+  { index: "U2167/518", name: "NAMYALO HILDAH", gender: "F", uace_yr: 2023, dcode: 42, district: "MUKONO", course_code: "ACC", course_name: "BSC. Accounting (EVE)", tot_wt: 39.5 },
+  { index: "U0013/620", name: "NAKAYIZA MARIETTA", gender: "F", uace_yr: 2023, dcode: 85, district: "BUIKWE", course_code: "ACC", course_name: "BSC. Accounting (EVE)", tot_wt: 38.8 },
+  { index: "U1688/542", name: "NAKABUGO RENITAH", gender: "F", uace_yr: 2023, dcode: 16, district: "KAMPALA", course_code: "ACC", course_name: "BSC. Accounting (EVE)", tot_wt: 38.7 },
+  { index: "U2663/546", name: "NAKALEMBE PATIENCE ESTHER", gender: "F", uace_yr: 2023, dcode: 55, district: "WAKISO", course_code: "ACC", course_name: "BSC. Accounting (EVE)", tot_wt: 38.4 },
+  { index: "U1144/540", name: "CHANCE ARTHER", gender: "M", uace_yr: 2023, dcode: 46, district: "NTUNGAMO", course_code: "ACC", course_name: "BSC. Accounting (EVE)", tot_wt: 37.6 },
+  { index: "U0068/593", name: "MUGARURA SAMSON", gender: "M", uace_yr: 2016, dcode: 37, district: "MBARARA", course_code: "ACC", course_name: "BSC. Accounting (EVE)", tot_wt: 37.2 },
+  { index: "U0048/993", name: "WASSWA JOHN V. KAGOLO", gender: "M", uace_yr: 2023, dcode: 33, district: "MASAKA", course_code: "ACC", course_name: "BSC. Accounting (EVE)", tot_wt: 37.2 },
+  { index: "U2789/562", name: "MUGISHA ADRIAN EMMA", gender: "M", uace_yr: 2023, dcode: 16, district: "KAMPALA", course_code: "ACC", course_name: "BSC. Accounting (EVE)", tot_wt: 37.1 },
+  { index: "U0852/504", name: "NANOZZI GLADDY", gender: "F", uace_yr: 2022, dcode: 85, district: "BUIKWE", course_code: "ACC", course_name: "BSC. Accounting (EVE)", tot_wt: 36.7 },
+  { index: "U1611/726", name: "NALUKENGE JOSEPHINE", gender: "F", uace_yr: 2023, dcode: 16, district: "KAMPALA", course_code: "ACC", course_name: "BSC. Accounting (EVE)", tot_wt: 36.5 },
+  { index: "U0018/572", name: "MUKYALA MOUREEN", gender: "F", uace_yr: 2012, dcode: 11, district: "JINJA", course_code: "ACC", course_name: "BSC. Accounting (EVE)", tot_wt: 36.4 },
+  { index: "U0036/790", name: "AMALI JULIANA", gender: "F", uace_yr: 2023, dcode: 54, district: "TORORO", course_code: "ACC", course_name: "BSC. Accounting (EVE)", tot_wt: 36.4 },
+  { index: "U0036/562", name: "GIRAMIA RACHEAL", gender: "F", uace_yr: 2023, dcode: 16, district: "KAMPALA", course_code: "ACC", course_name: "BSC. Accounting (EVE)", tot_wt: 36.3 },
+  { index: "U0562/501", name: "ABUCAI EMMANUEL", gender: "M", uace_yr: 2022, dcode: 2, district: "APAC", course_code: "ACC", course_name: "BSC. Accounting (EVE)", tot_wt: 36.1 },
+  { index: "U0955/596", name: "SSETTUMBA MATTHEW", gender: "M", uace_yr: 2023, dcode: 16, district: "KAMPALA", course_code: "ACC", course_name: "BSC. Accounting (EVE)", tot_wt: 36.0 },
+  { index: "U2728/501", name: "SANYA JULIANA", gender: "F", uace_yr: 2023, dcode: 16, district: "KAMPALA", course_code: "ACC", course_name: "BSC. Accounting (EVE)", tot_wt: 35.9 },
+  { index: "U1611/714", name: "BABIRYE LILLIAN", gender: "F", uace_yr: 2023, dcode: 10, district: "IGANGA", course_code: "ACC", course_name: "BSC. Accounting (EVE)", tot_wt: 35.9 },
+  { index: "U0025/598", name: "NAMUKOSE FATUMA JANNAT", gender: "F", uace_yr: 2023, dcode: 16, district: "KAMPALA", course_code: "ACC", course_name: "BSC. Accounting (EVE)", tot_wt: 35.8 },
+  { index: "U0334/662", name: "OKUDA DANIEL", gender: "M", uace_yr: 2023, dcode: 3, district: "ARUA", course_code: "ACC", course_name: "BSC. Accounting (EVE)", tot_wt: 35.7 },
+  { index: "U2962/591", name: "NAGAWA MIMA SHANITAH", gender: "F", uace_yr: 2023, dcode: 11, district: "JINJA", course_code: "ACC", course_name: "BSC. Accounting (EVE)", tot_wt: 35.7 },
+  { index: "U0528/550", name: "NAMYALO ELIZABETH", gender: "F", uace_yr: 2023, dcode: 55, district: "WAKISO", course_code: "ACC", course_name: "BSC. Accounting (EVE)", tot_wt: 35.6 },
+  { index: "U0041/832", name: "KIRABO RODNEY", gender: "M", uace_yr: 2023, dcode: 42, district: "MUKONO", course_code: "ACC", course_name: "BSC. Accounting (EVE)", tot_wt: 35.3 },
+  { index: "U2106/510", name: "MATOVU SHABAN", gender: "M", uace_yr: 2023, dcode: 55, district: "WAKISO", course_code: "ACC", course_name: "BSC. Accounting (EVE)", tot_wt: 35.0 },
+  // ... (you can add the rest of the list the same way)
+];
+
+// Utility / core functions:
+function listAdmissions(arr = admissions){
+  return arr.slice(); // return shallow copy
+}
+
+function findTopStudent(arr = admissions){
+  if (!arr.length) return null;
+  return arr.reduce((best, s) => (s.tot_wt > best.tot_wt ? s : best), arr[0]);
+}
+
+function filterByDistrict(district, arr = admissions){
+  if (!district) return [];
+  return arr.filter(s => s.district && s.district.toUpperCase() === district.toUpperCase());
+}
+
+function searchByIndex(index, arr = admissions){
+  if (!index) return null;
+  return arr.find(s => s.index.toUpperCase() === index.toUpperCase()) || null;
+}
+
+function addStudent(studentObj, arr = admissions){
+  // validate minimal fields:
+  if (!studentObj || !studentObj.index || !studentObj.name) throw new Error("student must have index and name");
+  // avoid duplicate index
+  const exists = searchByIndex(studentObj.index, arr);
+  if (exists) throw new Error("student with this index already exists");
+  arr.push(studentObj);
+  return studentObj;
+}
+
+function updateStudentWeight(index, newWeight, arr = admissions){
+  const s = searchByIndex(index, arr);
+  if (!s) throw new Error("student not found");
+  s.tot_wt = Number(newWeight);
+  return s;
+}
+
+// localStorage helpers:
+const STORAGE_KEY = "admissions_list_v1";
+
+function saveToLocalStorage(arr = admissions){
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
+    return true;
+  } catch(e) {
+    console.error("Save failed", e);
+    return false;
+  }
+}
+
+function loadFromLocalStorage(){
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    // Minimal validation: must be array
+    if (!Array.isArray(parsed)) return null;
+    // Overwrite in-memory array (mutate admissions array)
+    admissions.length = 0;
+    parsed.forEach(x => admissions.push(x));
+    return admissions;
+  } catch(e) {
+    console.error("Load failed", e);
+    return null;
+  }
+}
+
+/* ---------- tiny UI plumbing ---------- */
+function renderTable(arr){
+  const out = document.getElementById("output");
+  if (!arr || arr.length === 0) {
+    out.innerHTML = "<p><em>No records found.</em></p>";
+    return;
+  }
+  let html = "<table><thead><tr><th>Index</th><th>Name</th><th>District</th><th>Course</th><th>Total</th></tr></thead><tbody>";
+  for (const s of arr) {
+    html += `<tr><td>${s.index}</td><td>${s.name}</td><td>${s.district||''}</td><td>${s.course_name||s.course_code||''}</td><td>${s.tot_wt}</td></tr>`;
+  }
+  html += "</tbody></table>";
+  out.innerHTML = html;
+}
+
+function show(obj){
+  const out = document.getElementById("output");
+  out.innerHTML = "<pre style='white-space:pre-wrap;'>"+JSON.stringify(obj, null, 2)+"</pre>";
+}
+
+document.getElementById("btnList").addEventListener("click", () => renderTable(listAdmissions()));
+document.getElementById("btnTop").addEventListener("click", () => show(findTopStudent()));
+document.getElementById("btnFilter").addEventListener("click", () => {
+  const d = document.getElementById("districtInput").value.trim();
+  renderTable(filterByDistrict(d));
+});
+document.getElementById("btnSearch").addEventListener("click", () => {
+  const idx = document.getElementById("indexInput").value.trim();
+  const res = searchByIndex(idx);
+  show(res || { message: "Not found" });
+});
+document.getElementById("btnSave").addEventListener("click", () => {
+  const ok = saveToLocalStorage();
+  alert(ok ? "Saved to localStorage" : "Save failed (see console)");
+});
+document.getElementById("btnLoad").addEventListener("click", () => {
+  const res = loadFromLocalStorage();
+  if (!res) alert("No saved data found or load failed.");
+  else { alert("Loaded saved admissions"); renderTable(admissions); }
+});
+
+// Add / update handlers:
+document.getElementById("btnAdd").addEventListener("click", () => {
+  const idx = document.getElementById("add_index").value.trim();
+  const name = document.getElementById("add_name").value.trim();
+  const district = document.getElementById("add_district").value.trim();
+  const course = document.getElementById("add_course").value.trim();
+  const tot = Number(document.getElementById("add_total").value);
+  try {
+    addStudent({ index: idx, name: name, district: district, course_name: course, tot_wt: tot });
+    alert("Student added");
+    renderTable(admissions);
+  } catch(e) {
+    alert("Add failed: " + e.message);
+  }
+});
+
+document.getElementById("btnUpdate").addEventListener("click", () => {
+  const idx = document.getElementById("add_index").value.trim();
+  const tot = Number(document.getElementById("add_total").value);
+  try {
+    const updated = updateStudentWeight(idx, tot);
+    alert("Updated: " + updated.name + " -> " + updated.tot_wt);
+    renderTable(admissions);
+  } catch(e) {
+    alert("Update failed: " + e.message);
+  }
+});
+
+// initial render:
+renderTable(admissions);
+
+</script>
+</body>
+</html>
